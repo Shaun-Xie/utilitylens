@@ -29,3 +29,33 @@ document.querySelectorAll('th button').forEach(button=>{
  };
 });
 document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',()=>f.querySelector('button').textContent='Loading…'));
+
+if(document.querySelector('#live')){
+ const el=id=>document.getElementById(id);
+ let cursor=0,timer,version=0;
+ function pause(){clearTimeout(timer); version++;}
+ async function render(playing=false){
+  const current=version;
+  const params=new URLSearchParams(new FormData(document.querySelector("form")));
+  params.set('cursor',cursor);
+  try{
+   const response=await fetch('/api/replay?'+params);
+   const data=await response.json();
+   if(current!==version)return;
+   if(!response.ok)throw Error();
+   if(!data.length){el('clock').textContent='End of selection';return;}
+   el('clock').textContent=data[0].timestamp.replace('T',' ')+' UTC';
+   el('live').replaceChildren();
+   for(const row of data){
+    const tr=el('live').insertRow();
+    for(const value of [row.name,row.meter_id,row.volume+' '+row.unit,row.flag])
+     tr.insertCell().textContent=value;
+   }
+   if(playing)timer=setTimeout(()=>{cursor++;render(true)},1000);
+  }catch{el('clock').textContent='Replay unavailable';}
+ }
+ el('play').onclick=()=>{pause();render(true)};
+ el('pause').onclick=pause;
+ el('reset').onclick=()=>{pause();cursor=0;render()};
+ render();
+}

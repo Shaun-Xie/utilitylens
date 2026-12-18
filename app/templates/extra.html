@@ -1,0 +1,7 @@
+{% if page=='quality' %}
+<article>Completeness counts valid measurements divided by expected hourly slots. Estimates replace missing or invalid values in totals only. Spike, low and overnight flags identify statistical outliers for review. Duplicates are extra input rows.</article>
+{% elif page=='operations' %}
+<article><h2>Simulated meter replay</h2>Historical data · one hour per second · <span id="clock"></span>
+<div class="actions"><button id="play">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+<div class="scroll"><table><thead><tr><th>Building</th><th>Meter</th><th>Usage</th><th>Status</th></tr></thead><tbody id="live"></tbody></table></div></article>
+{% endif %}

@@ -21,11 +21,12 @@
 {% macro selector(key,title,items,chosen,all='') %}<label>{{title}}<select name="{{key}}">
 {% if all %}<option value="">{{all}}</option>{% endif %}{% for v in items %}<option {{'selected' if v==chosen}}>{{v}}</option>{% endfor %}</select></label>{% endmacro %}
 {{selector('building','Building',buildings,building,'All buildings')}}
-{% if page not in ['overview','buildings'] %}{{selector('utility','Utility',utilities,utility,'All utilities')}}{% endif %}
+{% if page not in ['overview','buildings'] %}{{selector('utility','Utility',utilities,utility,'All utilities' if page!='operations' else '')}}{% endif %}
+{% if page=='quality' %}{{selector('event','Event',events,event,'All events')}}{% endif %}
 {{selector('start','From',months,start)}}{{selector('end','Through',months,end)}}
 <button>Apply</button></form>{% endif %}</div>
 {% if empty %}<article>No records. Check the selected building and date order.</article>{% else %}
-{% block content %}{% endblock %}
+{% include 'extra.html' %}
 <div class="metrics">{% for title,value,note,key in metrics %}<article><div><b>{{key}}</b>{{title}}</div><strong>{{value}}</strong><small>{{note}}</small></article>{% endfor %}</div>
 <div class="charts">
 {% for c in charts %}<article><h2>{{c.title}} <small>{{c.unit}}</small></h2>
