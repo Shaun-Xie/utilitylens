@@ -1,11 +1,12 @@
 from io import BytesIO
+
+import pandas as pd
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
-from openpyxl.styles import Font, PatternFill
 from openpyxl.formatting.rule import CellIsRule
+from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
-import pandas as pd
 
 MONEY = '"$"#,##0.00;[Red]("$"#,##0.00)'
 CURRENCY = "billed budget expected variance gap investment energy maintenance annual net npv".split()

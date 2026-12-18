@@ -1,7 +1,10 @@
 import os
 from functools import lru_cache
+
 import pandas as pd
+
 from analytics.financial import charges
+
 from .database import DATA, connect
 
 PREVIEW = os.getenv("UTILITY_CSV") == "1"

@@ -1,12 +1,22 @@
 import pandas as pd
-from fastapi import FastAPI, Request, HTTPException
+import pymssql
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from .database import ROOT
-from .data import dataset, select, demand, performance, PREVIEW
 
-from .data import quality_summary, reconciliation
 from reports.exports import FILES, router
+
+from .data import (
+    PREVIEW,
+    dataset,
+    demand,
+    performance,
+    quality_summary,
+    reconciliation,
+    select,
+)
+from .database import ROOT
 
 app = FastAPI(title="UtilityLens")
 app.include_router(router)
@@ -21,6 +31,15 @@ PAGES = {
     "quality": "Data Quality",
     "reports": "Reports",
 }
+
+
+@app.exception_handler(pymssql.Error)
+@app.exception_handler(FileNotFoundError)
+async def unavailable(request, exc):
+    return PlainTextResponse(
+        "Data unavailable. Check SQL Server or the preview files and run the ETL command in README.md.",
+        status_code=503,
+    )
 
 
 def fmt(x, prefix="", digits=0):
@@ -58,14 +77,14 @@ def overview(m, r, e, ctx):
             "Peak demand",
             fmt(kw.max()) + " kW",
             kw.idxmax().strftime("%b %d · %H:%M UTC"),
-            "∿",
+            "operations",
         ),
         (
             "Budget variance",
             fmt(variance, "$"),
             f"{abs(variance / monthly.budget.sum()):.1%} "
             + ("over budget" if variance > 0 else "under budget"),
-            "↗",
+            "capital",
         ),
         ("Anomalies", fmt(m.anomalies.sum()), "Intervals flagged", "⚠"),
     ]
@@ -269,6 +288,11 @@ def replay(
     cursor: int = 0,
 ):
     d = dataset()
+    months = d["monthly"].period.unique()
+    if start not in months or end not in months or not 0 <= cursor < 24 * 366:
+        raise HTTPException(
+            422, "Choose a demo month and an hourly cursor within one year"
+        )
     t = pd.Timestamp(start + "-01") + pd.Timedelta(hours=cursor)
     if cursor < 0 or t.strftime("%Y-%m") > end:
         return []
@@ -301,7 +325,7 @@ def financial(m, r, e, ctx):
             "Variance",
             fmt(m.variance.sum(), "$"),
             f"{m.variance.sum() / m.budget.sum():+.2%} of budget",
-            "↗",
+            "capital",
         ),
         ("Review", fmt((m.gap.abs() >= 0.01).sum()), "Bills off by ≥ $0.01", "⚠"),
     ]
@@ -398,10 +422,10 @@ def capital(d, params, ctx):
             "Payback",
             fmt(res["payback"], digits=2) if res["payback"] else "Never",
             "Years · simple",
-            "↗",
+            "capital",
         ),
         ("Net savings", fmt(res["net"], "$"), "Lifetime", "$"),
-        ("Simple ROI", fmt(res["roi"], digits=1) + "%", "Lifetime", "↗"),
+        ("Simple ROI", fmt(res["roi"], digits=1) + "%", "Lifetime", "capital"),
         ("NPV", fmt(res["npv"], "$"), "Discounted", "$"),
     ]
     ctx["charts"] = [

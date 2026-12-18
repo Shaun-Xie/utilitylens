@@ -1,7 +1,10 @@
 from io import BytesIO
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
+
 from fastapi import APIRouter, HTTPException, Response
-from app.data import dataset, select, performance, quality_summary, reconciliation
+
+from app.data import dataset, performance, quality_summary, reconciliation, select
+
 from .excel import workbook
 
 router = APIRouter()

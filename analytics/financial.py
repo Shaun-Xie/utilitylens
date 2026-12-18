@@ -2,7 +2,7 @@ import math
 
 
 def charges(volume, peak, rate, fixed, demand):
-    return (volume * rate + fixed + peak * demand).round(2)
+    return round(volume * rate + fixed + peak * demand, 2)
 
 
 def investment(cost, energy, maintenance, years, discount):

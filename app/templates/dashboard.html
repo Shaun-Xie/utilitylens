@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{pages[page]}} · UtilityLens</title><link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/icon.svg"><title>{{pages[page]}} · UtilityLens</title><link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/chart.js"></script><script defer src="/static/ui.js"></script></head>
 <body>
 {% macro icon(key) %}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ {
@@ -27,7 +27,7 @@
 <button>Apply</button></form>{% endif %}</div>
 {% if empty %}<article>No records. Check the selected building and date order.</article>{% else %}
 {% include 'extra.html' %}
-<div class="metrics">{% for title,value,note,key in metrics %}<article><div><b>{{key}}</b>{{title}}</div><strong>{{value}}</strong><small>{{note}}</small></article>{% endfor %}</div>
+<div class="metrics">{% for title,value,note,key in metrics %}<article><div><b>{{icon(key) if key in ["capital","operations"] else key}}</b>{{title}}</div><strong>{{value}}</strong><small>{{note}}</small></article>{% endfor %}</div>
 <div class="charts">
 {% for c in charts %}<article><h2>{{c.title}} <small>{{c.unit}}</small></h2>
 {% if loop.first and delta %}<small>{{delta}}</small>{% endif %}

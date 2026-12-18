@@ -11,6 +11,8 @@ DATA = ROOT / "data" / "processed"
 
 
 def connect(database="UtilityLens"):
+    if not os.getenv("MSSQL_SA_PASSWORD"):
+        raise pymssql.OperationalError("Set MSSQL_SA_PASSWORD in .env")
     return pymssql.connect(
         server=os.getenv("SQL_HOST", "127.0.0.1"),
         port=os.getenv("SQL_PORT", "1433"),

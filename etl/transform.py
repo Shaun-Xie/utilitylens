@@ -31,7 +31,7 @@ def clean(raw, meters, hours=HOURS, threshold=6):
     r = raw[~dup].set_index(keys).reindex(grid).reset_index()
     x = pd.to_numeric(r.usage, errors="coerce")
     invalid = (r.usage.notna() & (~np.isfinite(x) | (x < 0))) | (
-        r.unit.notna() & r.unit.ne(r.meter_id.map(units))
+        (r.unit.notna() | r.usage.notna()) & r.unit.ne(r.meter_id.map(units))
     )
     x = x.mask(invalid)
     # Compare the same hour of the week over the previous four weeks.

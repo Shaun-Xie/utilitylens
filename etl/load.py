@@ -14,6 +14,10 @@ def load(tables):
             cols = ",".join(f"[{key}]" for key in frame.columns)
             params = ",".join(["%s"] * len(frame.columns))
             rows = frame.astype(object).where(frame.notna(), None)
+            if "timestamp" in rows:
+                rows["timestamp"] = rows["timestamp"].map(
+                    lambda value: value.isoformat()
+                )
             if not rows.empty:
                 cur.executemany(
                     f"INSERT INTO [{name}] ({cols}) VALUES ({params})",
