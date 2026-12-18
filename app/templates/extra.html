@@ -5,3 +5,11 @@
 <div class="actions"><button id="play">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
 <div class="scroll"><table><thead><tr><th>Building</th><th>Meter</th><th>Usage</th><th>Status</th></tr></thead><tbody id="live"></tbody></table></div></article>
 {% endif %}
+{% if page=='capital' %}
+<article><h2>Replacement scenario</h2>
+<p>Campus-wide examples. Savings are estimates. The preset models air handler controls with equal end-of-year savings.</p>
+<form>{% for key,label,value in inputs %}<label>{{label}}<input required name="{{key}}" type="number" step="{{'1' if key=='years' else 'any'}}" value="{{value}}"></label>{% endfor %}<button>Calculate</button></form>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}</article>
+{% elif page=='financial' %}
+<article>Expected charges include usage × unit rate, a fixed monthly charge and electricity demand at each meter’s monthly one-hour peak. All costs are synthetic USD.</article>
+{% endif %}

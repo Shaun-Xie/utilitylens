@@ -12,6 +12,8 @@ PAGES = {
     "overview": "Overview",
     "buildings": "Building Performance",
     "operations": "Operations",
+    "financial": "Financial Analysis",
+    "capital": "Capital Investment",
     "quality": "Data Quality",
 }
 
@@ -134,6 +136,11 @@ def dashboard(
         utility=utility,
         event=event,
     )
+    if page == "capital":
+        capital(d, request.query_params, ctx)
+        return templates.TemplateResponse(
+            request=request, name="dashboard.html", context=ctx
+        )
     m, r, e = select(start, end, building, utility)
     ctx["empty"] = m.empty
     if not m.empty:
@@ -283,3 +290,149 @@ HANDLERS = {
     "operations": operations,
     "quality": quality,
 }
+
+
+def reconciliation(m):
+    result = m[
+        [
+            "period",
+            "name",
+            "utility",
+            "unit",
+            "volume",
+            "billed_volume",
+            "expected",
+            "billed",
+            "gap",
+        ]
+    ].copy()
+    result["review"] = result.gap.abs() >= 0.01
+    return result.sort_values("gap", key=lambda s: s.abs(), ascending=False)
+
+
+def financial(m, r, e, ctx):
+    by = m.groupby("name", as_index=False)[["billed", "budget", "variance"]].sum()
+    by["variance_pct"] = 100 * by.variance / by.budget
+    ctx["metrics"] = [
+        ("Expenses", fmt(m.billed.sum(), "$"), "Billed", "$"),
+        ("Budget", fmt(m.budget.sum(), "$"), "Allocated", "$"),
+        (
+            "Variance",
+            fmt(m.variance.sum(), "$"),
+            f"{m.variance.sum() / m.budget.sum():+.2%} of budget",
+            "↗",
+        ),
+        ("Review", fmt((m.gap.abs() >= 0.01).sum()), "Bills off by ≥ $0.01", "⚠"),
+    ]
+    ctx["charts"] = [
+        chart(
+            "Actual vs budget",
+            m.groupby("period")[["billed", "budget"]].sum(),
+            "bar",
+            "$",
+        ),
+        chart(
+            "Utility cost breakdown",
+            m.groupby("utility")
+            .billed.sum()
+            .sort_values(ascending=False)
+            .rename("Cost"),
+            "doughnut",
+            "$",
+        ),
+        chart(
+            "Expenses by building",
+            m.pivot_table(
+                index="period", columns="name", values="billed", aggfunc="sum"
+            ),
+            unit="$",
+        ),
+    ]
+    ctx["tables"] = [
+        table(
+            "Building variance · positive is over budget",
+            by.sort_values("variance", ascending=False),
+        ),
+        table("Billing reconciliation · billed less expected ($)", reconciliation(m)),
+        table(
+            "Monthly rates · USD per unit, per meter and per peak kW",
+            m[["utility", "unit", "rate", "fixed", "demand"]].drop_duplicates(),
+        ),
+    ]
+
+
+def capital(d, params, ctx):
+    from analytics.financial import investment
+
+    examples = d["projects"].merge(d["buildings"])
+    examples["payback"] = examples.investment / (examples.energy + examples.maintenance)
+    ctx["tables"] = [
+        table(
+            "Proposed upgrades · annual savings in USD",
+            examples[
+                [
+                    "name",
+                    "project",
+                    "installed",
+                    "investment",
+                    "energy",
+                    "maintenance",
+                    "years",
+                    "payback",
+                ]
+            ],
+        )
+    ]
+    base = examples.iloc[0]
+    defaults = [base.investment, base.energy, base.maintenance, base.years, 5]
+    labels = [
+        "Initial investment ($)",
+        "Annual energy savings ($)",
+        "Annual maintenance savings ($)",
+        "Lifetime (years)",
+        "Discount (%)",
+    ]
+    values = [
+        params.get(k, v)
+        for k, v in zip(
+            ["cost", "energy", "maintenance", "years", "discount"], defaults
+        )
+    ]
+    ctx["inputs"] = list(
+        zip(["cost", "energy", "maintenance", "years", "discount"], labels, values)
+    )
+    try:
+        cost, energy, maintenance, years, discount = map(float, values)
+        if max(abs(cost), abs(energy), abs(maintenance)) > 1e12 or cost < 0.01:
+            raise ValueError(
+                "Use at least one cent of investment and amounts within ±1 trillion."
+            )
+        res = investment(cost, energy, maintenance, years, discount)
+    except ValueError as exc:
+        ctx["error"] = str(exc)
+        return
+    ctx["metrics"] = [
+        ("Annual savings", fmt(res["annual"], "$"), "Combined", "$"),
+        (
+            "Payback",
+            fmt(res["payback"], digits=2) if res["payback"] else "Never",
+            "Years · simple",
+            "↗",
+        ),
+        ("Net savings", fmt(res["net"], "$"), "Lifetime", "$"),
+        ("Simple ROI", fmt(res["roi"], digits=1) + "%", "Lifetime", "↗"),
+        ("NPV", fmt(res["npv"], "$"), "Discounted", "$"),
+    ]
+    ctx["charts"] = [
+        chart(
+            "Cumulative cash flow by year",
+            pd.Series(
+                [res["annual"] * t - cost for t in range(int(years) + 1)],
+                name="Undiscounted",
+            ),
+            unit="$",
+        )
+    ]
+
+
+HANDLERS["financial"] = financial
