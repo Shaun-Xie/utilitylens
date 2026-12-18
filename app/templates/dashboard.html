@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{pages[page]}} · UtilityLens</title><link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/chart.js"></script><script defer src="/static/ui.js"></script></head>
+<body>
+{% macro icon(key) %}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ {
+'overview':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+'buildings':'M3 21h18M5 21V4h10v17M15 10h5v11M9 8h2M9 12h2M9 16h2',
+'operations':'M2 12h5l3-9 4 18 3-9h5',
+'financial':'M3 5h18v14H3zM3 9h18M7 15h3','capital':'M3 18l7-7 4 4 7-10M14 5h7v7',
+'quality':'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6',
+'reports':'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6',
+'campus':'M2 9l10-6 10 6H2M5 12v6M12 12v6M19 12v6M2 21h20'}[key]}}"/></svg>{% endmacro %}
+<aside><div class="brand"><i>{{icon("operations")}}</i>UtilityLens</div>
+<small>WORKSPACE</small><nav>{% for key,label in pages.items() %}<a href="/dashboard/{{key}}?start={{start}}&end={{end}}&building={{building|urlencode}}" class="{{'active' if page==key}}">{{icon(key)}}{{label}}</a>{% endfor %}</nav>
+<footer><b>Campus Utility Analytics</b><br>{{"CSV preview" if preview else "SQL Server"}} · UTC</footer></aside>
+<main><header>{{icon("campus")}} Riverbend University <span>● &nbsp; Synthetic demo</span></header>
+<section><div class="heading"><h1>{{pages[page]}}</h1>
+{% if page!='capital' %}
+<form method="get">
+{% macro selector(key,title,items,chosen,all='') %}<label>{{title}}<select name="{{key}}">
+{% if all %}<option value="">{{all}}</option>{% endif %}{% for v in items %}<option {{'selected' if v==chosen}}>{{v}}</option>{% endfor %}</select></label>{% endmacro %}
+{{selector('building','Building',buildings,building,'All buildings')}}
+{% if page not in ['overview','buildings'] %}{{selector('utility','Utility',utilities,utility,'All utilities')}}{% endif %}
+{{selector('start','From',months,start)}}{{selector('end','Through',months,end)}}
+<button>Apply</button></form>{% endif %}</div>
+{% if empty %}<article>No records. Check the selected building and date order.</article>{% else %}
+{% block content %}{% endblock %}
+<div class="metrics">{% for title,value,note,key in metrics %}<article><div><b>{{key}}</b>{{title}}</div><strong>{{value}}</strong><small>{{note}}</small></article>{% endfor %}</div>
+<div class="charts">
+{% for c in charts %}<article><h2>{{c.title}} <small>{{c.unit}}</small></h2>
+{% if loop.first and delta %}<small>{{delta}}</small>{% endif %}
+<div class="{{'ring' if c.kind=='doughnut'}}"><div class="plot"><canvas data-config='{{c|tojson}}' aria-label="{{c.title}}"></canvas></div>
+{% if c.kind=='doughnut' %}<div>{% for label in c.labels %}<p><i></i>{{label}} <b>$ {{ "{:,.0f}".format(c.series.Cost[loop.index0]) }}</b></p>{% endfor %}</div>{% endif %}</div></article>{% endfor %}
+</div>
+{% for title,columns,rows in tables %}<article><h2>{{title}}</h2><div class="scroll"><table><thead><tr>{% for col in columns %}<th><button>{{col|replace('_',' ')|title}} ↕</button></th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}<tr>{% for v in row %}<td>{{"{:,.4f}".format(v).rstrip('0').rstrip('.') if v is float else v}}</td>{% endfor %}</tr>{% else %}<tr><td>No matching records</td></tr>{% endfor %}</tbody></table></div></article>{% endfor %}
+{% endif %}</section></main></body></html>
