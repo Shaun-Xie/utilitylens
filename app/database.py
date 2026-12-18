@@ -1,6 +1,7 @@
 import os
 import time
 from pathlib import Path
+
 import pymssql
 from dotenv import load_dotenv
 
@@ -10,10 +11,15 @@ DATA = ROOT / "data" / "processed"
 
 
 def connect(database="UtilityLens"):
-    return pymssql.connect(server=os.getenv("SQL_HOST", "127.0.0.1"),
-        port=os.getenv("SQL_PORT", "1433"), user="sa",
-        password=os.environ["MSSQL_SA_PASSWORD"], database=database,
-        login_timeout=4, autocommit=True)
+    return pymssql.connect(
+        server=os.getenv("SQL_HOST", "127.0.0.1"),
+        port=os.getenv("SQL_PORT", "1433"),
+        user="sa",
+        password=os.environ["MSSQL_SA_PASSWORD"],
+        database=database,
+        login_timeout=4,
+        autocommit=True,
+    )
 
 
 def initialize():
@@ -26,4 +32,6 @@ def initialize():
                 raise
             time.sleep(2)
     with db:
-        db.cursor().execute("IF DB_ID('UtilityLens') IS NULL CREATE DATABASE UtilityLens")
+        db.cursor().execute(
+            "IF DB_ID('UtilityLens') IS NULL CREATE DATABASE UtilityLens"
+        )
