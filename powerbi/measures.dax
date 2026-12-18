@@ -1,0 +1,30 @@
+Total Electricity Consumption =
+CALCULATE(SUM(Monthly[volume]), KEEPFILTERS(Utilities[utility] = "Electricity"))
+
+Total Utility Cost = SUM(Monthly[billed])
+
+Total Budget = SUM(Monthly[budget])
+
+Budget Variance = [Total Utility Cost] - [Total Budget]
+
+Budget Variance Percentage = DIVIDE([Budget Variance], [Total Budget])
+
+Previous Month Consumption =
+CALCULATE([Total Electricity Consumption], DATEADD('Calendar'[Date], -1, MONTH))
+
+Month-over-Month Change =
+VAR Previous = [Previous Month Consumption]
+RETURN DIVIDE([Total Electricity Consumption] - Previous, Previous)
+
+Electricity Usage Intensity =
+DIVIDE([Total Electricity Consumption], SUM(Buildings[area]))
+
+Peak Electrical Demand =
+CALCULATE(
+    MAXX(VALUES(Hourly[timestamp]), CALCULATE(SUM(Hourly[volume]))),
+    KEEPFILTERS(Utilities[utility] = "Electricity")
+)
+
+Anomaly Count = SUM(Monthly[anomalies])
+
+Data Completeness = DIVIDE(SUM(Monthly[valid]), SUM(Monthly[slots]))

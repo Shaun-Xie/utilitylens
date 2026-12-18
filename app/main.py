@@ -5,7 +5,11 @@ from fastapi.templating import Jinja2Templates
 from .database import ROOT
 from .data import dataset, select, demand, performance, PREVIEW
 
+from .data import quality_summary, reconciliation
+from reports.exports import FILES, router
+
 app = FastAPI(title="UtilityLens")
+app.include_router(router)
 app.mount("/static", StaticFiles(directory=ROOT / "app/static"))
 templates = Jinja2Templates(directory=ROOT / "app/templates")
 PAGES = {
@@ -15,6 +19,7 @@ PAGES = {
     "financial": "Financial Analysis",
     "capital": "Capital Investment",
     "quality": "Data Quality",
+    "reports": "Reports",
 }
 
 
@@ -143,7 +148,9 @@ def dashboard(
         )
     m, r, e = select(start, end, building, utility)
     ctx["empty"] = m.empty
-    if not m.empty:
+    if page == "reports":
+        ctx.update(files=FILES, query=request.url.query)
+    elif not m.empty:
         HANDLERS[page](m, r, e, ctx)
     return templates.TemplateResponse(
         request=request, name="dashboard.html", context=ctx
@@ -191,14 +198,6 @@ def buildings(m, r, e, ctx):
 
 EVENTS = ["Spike", "Overnight", "Low", "Missing", "Invalid", "Duplicate"]
 EVENT_COLS = ["timestamp", "name", "meter_id", "utility", "event", "description"]
-
-
-def quality_summary(m):
-    q = m.groupby(["name", "meter_id", "utility"], as_index=False)[
-        ["slots", "valid", "estimated", "missing", "invalid", "duplicates", "anomalies"]
-    ].sum()
-    q["completeness_pct"] = 100 * q.valid / q.slots
-    return q
 
 
 def quality(m, r, e, ctx):
@@ -290,24 +289,6 @@ HANDLERS = {
     "operations": operations,
     "quality": quality,
 }
-
-
-def reconciliation(m):
-    result = m[
-        [
-            "period",
-            "name",
-            "utility",
-            "unit",
-            "volume",
-            "billed_volume",
-            "expected",
-            "billed",
-            "gap",
-        ]
-    ].copy()
-    result["review"] = result.gap.abs() >= 0.01
-    return result.sort_values("gap", key=lambda s: s.abs(), ascending=False)
 
 
 def financial(m, r, e, ctx):

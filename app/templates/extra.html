@@ -13,3 +13,12 @@
 {% elif page=='financial' %}
 <article>Expected charges include usage × unit rate, a fixed monthly charge and electricity demand at each meter’s monthly one-hour peak. All costs are synthetic USD.</article>
 {% endif %}
+{% if page=='reports' %}
+<article><h2>Download reports</h2><p>Apply filters before downloading. Capital scenarios cover the whole campus. A full workbook can take a minute.</p>
+<div class="actions">{% for file,label in files.items() %}<a class="download" href="/reports/{{file}}?{{query}}">{{label}} · {{file.split('.')[1]|upper}}</a>{% endfor %}</div></article>
+<article><h2>Data and methods</h2>
+<p>Riverbend University is fictional. All hourly records, weather, rates, budgets and projects are synthetic, January–June 2025 UTC. No university facilities are represented.</p>
+<p>Hourly electricity in kWh divided by one hour gives average kW. Campus demand uses the coincident sum. Monthly bills use each meter’s own peak, plus usage and fixed charges. Variance equals billed cost less budget. Billing differences are separate from budget performance.</p>
+<p>Estimates use the previous four matching weekdays and hours with at least three valid samples. Anomalies exceed six standard deviations from this mean, with an 8% minimum standard deviation. Night spikes occur before 06:00. Weather changes can trigger false positives. Review flags before drawing operational conclusions.</p>
+<p>Capital estimates assume constant annual savings, no residual value, taxes or inflation. Simple ROI divides lifetime net savings by investment. NPV discounts annual savings before subtracting investment.</p></article>
+{% endif %}

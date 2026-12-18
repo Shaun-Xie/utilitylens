@@ -103,3 +103,29 @@ def performance(m):
 def demand(m, r):
     ids = m.loc[m.utility == "Electricity", "meter_id"]
     return r[r.meter_id.isin(ids)].groupby("timestamp").volume.sum(min_count=1)
+
+
+def quality_summary(m):
+    q = m.groupby(["name", "meter_id", "utility"], as_index=False)[
+        ["slots", "valid", "estimated", "missing", "invalid", "duplicates", "anomalies"]
+    ].sum()
+    q["completeness_pct"] = 100 * q.valid / q.slots
+    return q
+
+
+def reconciliation(m):
+    result = m[
+        [
+            "period",
+            "name",
+            "utility",
+            "unit",
+            "volume",
+            "billed_volume",
+            "expected",
+            "billed",
+            "gap",
+        ]
+    ].copy()
+    result["review"] = result.gap.abs() >= 0.01
+    return result.sort_values("gap", key=lambda s: s.abs(), ascending=False)
